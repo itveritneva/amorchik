@@ -1,14 +1,19 @@
 name: supabase-keepalive
-# Бесплатный Supabase засыпает после 7 дней без запросов. Пингуем базу каждые 3 дня.
+# Бесплатный Supabase засыпает после 7 дней без активности БД.
+# Пингуем функцию keepalive() (реальный запрос к таблице) каждые 2 дня.
+# Если упал — значит проект уснул: GitHub пришлёт письмо, зайти в Supabase и нажать Restore.
 on:
   schedule:
-    - cron: "17 6 */3 * *"
+    - cron: "17 6 */2 * *"
   workflow_dispatch:
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -s -o /dev/null -w "%{http_code}\n" \
-            "https://vbbzxqdjhdgtiagdoumx.supabase.co/rest/v1/amorchik_waitlist?select=id&limit=1" \
-            -H "apikey: sb_publishable_sIOVQ5cV5zEMLcAa2tmqSA_F3pvKyfy"
+          out=$(curl -sS -f -m 30 -X POST \
+            "https://vbbzxqdjhdgtiagdoumx.supabase.co/rest/v1/rpc/keepalive" \
+            -H "apikey: sb_publishable_sIOVQ5cV5zEMLcAa2tmqSA_F3pvKyfy" \
+            -H "Content-Type: application/json" -d '{}')
+          echo "keepalive -> $out"
+          [ "$out" = "true" ]
